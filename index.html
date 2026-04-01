@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Tic Tac Toe Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #050505;
+            --x-color: #00f2ff;
+            --o-color: #ff007f;
+            --win-color: #39ff14;
+            --primary: #7000ff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+        body {
+            background: var(--bg);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: white;
+        }
+
+        .bg-layer {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 50%, #1a1a2e 0%, #050505 100%);
+            z-index: -1;
+        }
+
+        .glow {
+            position: absolute;
+            width: 400px; height: 400px;
+            background: var(--primary);
+            filter: blur(150px);
+            border-radius: 50%;
+            opacity: 0.2;
+            animation: pulse 8s infinite alternate;
+        }
+
+        @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.5); } }
+
+        .container { width: 360px; z-index: 10; }
+
+        .screen {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .hidden { display: none; transform: scale(0.8); opacity: 0; }
+
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 20px;
+            background: linear-gradient(to bottom, #fff, #888);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 15px;
+            background: linear-gradient(45deg, var(--primary), #a044ff);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(112, 0, 255, 0.4); }
+        .btn-outline { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); }
+        .active-mode { border-color: var(--x-color); background: rgba(0, 242, 255, 0.1); }
+
+        .status { margin-bottom: 20px; font-size: 1.1rem; color: #00f2ff; font-weight: bold; min-height: 1.5em; }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .cell {
+            aspect-ratio: 1;
+            background: rgba(255,255,255,0.03);
+            border-radius: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.8rem;
+            cursor: pointer;
+            transition: 0.2s;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .cell.x { color: var(--x-color); text-shadow: 0 0 15px var(--x-color); }
+        .cell.o { color: var(--o-color); text-shadow: 0 0 15px var(--o-color); }
+        
+        .win-anim { 
+            background: var(--win-color) !important; 
+            color: black !important; 
+            box-shadow: 0 0 30px var(--win-color);
+            transform: scale(1.05);
+        }
+
+        .controls { position: absolute; top: 20px; right: 20px; }
+        .icon-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: white; opacity: 0.7; }
+    </style>
+</head>
+<body>
+
+    <div class="bg-layer"></div>
+    <div class="glow" style="top: -10%; left: -10%;"></div>
+    <div class="glow" style="bottom: -10%; right: -10%; background: var(--o-color);"></div>
+
+    <div class="container">
+        <!-- Lobby -->
+        <div id="lobby" class="screen">
+            <div class="controls">
+                <button class="icon-btn" onclick="toggleMute()" id="muteIcon">🔊</button>
+            </div>
+            <h1>Tic Tac Toe</h1>
+            <p style="color: #888; font-size: 0.9rem; margin-bottom: 20px;">Master the AI or challenge a friend!</p>
+            
+            <div style="display: flex; gap: 8px; margin-bottom: 20px;">
+                <button class="btn btn-outline active-mode" id="easyBtn" onclick="setDifficulty(0)">Easy</button>
+                <button class="btn btn-outline" id="hardBtn" onclick="setDifficulty(1)">Impossible</button>
+            </div>
+
+            <button class="btn" onclick="startGame('ai')">🕹️ Play vs AI</button>
+            <button class="btn btn-outline" onclick="startGame('pvp')">👥 vs Friend</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game" class="screen hidden">
+            <div class="status" id="status">Your Turn (X)</div>
+            <div class="board" id="board">
+                <div class="cell" onclick="handleMove(0)"></div>
+                <div class="cell" onclick="handleMove(1)"></div>
+                <div class="cell" onclick="handleMove(2)"></div>
+                <div class="cell" onclick="handleMove(3)"></div>
+                <div class="cell" onclick="handleMove(4)"></div>
+                <div class="cell" onclick="handleMove(5)"></div>
+                <div class="cell" onclick="handleMove(6)"></div>
+                <div class="cell" onclick="handleMove(7)"></div>
+                <div class="cell" onclick="handleMove(8)"></div>
+            </div>
+            <button class="btn" onclick="resetGame()">🔄 Play Again</button>
+            <button class="btn btn-outline" onclick="goHome()">🏠 Back to Lobby</button>
+        </div>
+    </div>
+
+    <script>
+        // --- FIXED AUDIO ENGINE ---
+        const SoundEngine = {
+            isMuted: false,
+            initialized: false,
+            activeLongSound: null, // Track currently playing long sound
+            sounds: {
+                click: new Audio('https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3'),
+                moveX: new Audio('https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3'),
+                moveO: new Audio('https://assets.mixkit.co/active_storage/sfx/2572/2572-preview.mp3'),
+                win: new Audio('https://assets.mixkit.co/active_storage/sfx/1435/1435-preview.mp3'),
+                lose: new Audio('https://assets.mixkit.co/active_storage/sfx/2517/2517-preview.mp3'),
+                draw: new Audio('https://assets.mixkit.co/active_storage/sfx/2019/2019-preview.mp3')
+            },
+
+            init() {
+                if (this.initialized) return;
+                Object.values(this.sounds).forEach(s => {
+                    s.load();
+                });
+                this.initialized = true;
+            },
+
+            stopAllLongSounds() {
+                if (this.activeLongSound) {
+                    this.activeLongSound.pause();
+                    this.activeLongSound.currentTime = 0;
+                    this.activeLongSound = null;
+                }
+            },
+
+            play(name, isLong = false) {
+                if (this.isMuted) return;
+                
+                // Stop previous long sound before starting a new action
+                this.stopAllLongSounds();
+
+                const s = this.sounds[name];
+                if (s) {
+                    s.currentTime = 0;
+                    s.play();
+
+                    // If it's a win or lose sound, stop it after exactly 3 seconds
+                    if (isLong) {
+                        this.activeLongSound = s;
+                        setTimeout(() => {
+                            if (this.activeLongSound === s) {
+                                this.fadeOut(s);
+                            }
+                        }, 3000); 
+                    }
+                }
+            },
+
+            fadeOut(audio) {
+                let vol = 1;
+                const interval = setInterval(() => {
+                    if (vol > 0.1) {
+                        vol -= 0.1;
+                        audio.volume = vol;
+                    } else {
+                        audio.pause();
+                        audio.currentTime = 0;
+                        audio.volume = 1; // Reset volume for next play
+                        clearInterval(interval);
+                        this.activeLongSound = null;
+                    }
+                }, 100);
+            }
+        };
+
+        function toggleMute() {
+            SoundEngine.isMuted = !SoundEngine.isMuted;
+            document.getElementById('muteIcon').innerText = SoundEngine.isMuted ? '🔇' : '🔊';
+            if (SoundEngine.isMuted) SoundEngine.stopAllLongSounds();
+        }
+
+        // --- GAME LOGIC ---
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "X";
+        let gameActive = false;
+        let mode = 'ai'; 
+        let difficulty = 0; 
+
+        function setDifficulty(d) {
+            difficulty = d;
+            SoundEngine.init();
+            SoundEngine.play('click');
+            document.getElementById('easyBtn').classList.toggle('active-mode', d === 0);
+            document.getElementById('hardBtn').classList.toggle('active-mode', d === 1);
+        }
+
+        function startGame(m) {
+            SoundEngine.init();
+            mode = m;
+            document.getElementById('lobby').classList.add('hidden');
+            document.getElementById('game').classList.remove('hidden');
+            resetGame();
+            SoundEngine.play('click');
+        }
+
+        function goHome() {
+            SoundEngine.stopAllLongSounds();
+            document.getElementById('game').classList.add('hidden');
+            document.getElementById('lobby').classList.remove('hidden');
+            SoundEngine.play('click');
+        }
+
+        function handleMove(i) {
+            if (board[i] !== "" || !gameActive) return;
+            makeMove(i, currentPlayer);
+            
+            if (gameActive && mode === 'ai') {
+                setTimeout(aiMove, 600);
+            }
+        }
+
+        function makeMove(i, p) {
+            board[i] = p;
+            const cell = document.querySelectorAll('.cell')[i];
+            cell.innerText = p;
+            cell.classList.add(p.toLowerCase());
+            SoundEngine.play(p === "X" ? 'moveX' : 'moveO');
+
+            if (checkResult()) return;
+
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            document.getElementById('status').innerText = (mode === 'ai' && currentPlayer === 'O') ? "AI is thinking..." : `${currentPlayer}'s Turn`;
+        }
+
+        function checkResult() {
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            let won = false;
+
+            for (let c of wins) {
+                if (board[c[0]] && board[c[0]] === board[c[1]] && board[c[0]] === board[c[2]]) {
+                    c.forEach(idx => document.querySelectorAll('.cell')[idx].classList.add('win-anim'));
+                    won = true;
+                    break;
+                }
+            }
+
+            if (won) {
+                gameActive = false;
+                if (mode === 'ai') {
+                    if (currentPlayer === "X") {
+                        document.getElementById('status').innerText = "🏆 You Won!";
+                        SoundEngine.play('win', true); // Play with 3s limit
+                    } else {
+                        document.getElementById('status').innerText = "💀 AI Won!";
+                        SoundEngine.play('lose', true); // Play with 3s limit
+                    }
+                } else {
+                    document.getElementById('status').innerText = `Player ${currentPlayer} Wins!`;
+                    SoundEngine.play('win', true);
+                }
+                return true;
+            }
+
+            if (!board.includes("")) {
+                document.getElementById('status').innerText = "It's a Draw! 🤝";
+                SoundEngine.play('draw');
+                gameActive = false;
+                return true;
+            }
+            return false;
+        }
+
+        function aiMove() {
+            if (!gameActive) return;
+            let move = getBestMove();
+            makeMove(move, "O");
+        }
+
+        function getBestMove() {
+            const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+            if (difficulty === 1) {
+                for (let p of ["O", "X"]) {
+                    for (let c of wins) {
+                        let vals = c.map(i => board[i]);
+                        if (vals.filter(v => v === p).length === 2 && vals.includes("")) return c[vals.indexOf("")];
+                    }
+                }
+                if (board[4] === "") return 4;
+            }
+            let av = board.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+            return av[Math.floor(Math.random() * av.length)];
+        }
+
+        function resetGame() {
+            SoundEngine.stopAllLongSounds();
+            board = ["", "", "", "", "", "", "", "", ""];
+            currentPlayer = "X";
+            gameActive = true;
+            document.getElementById('status').innerText = "Your Turn (X)";
+            document.querySelectorAll('.cell').forEach(c => {
+                c.innerText = "";
+                c.className = "cell";
+            });
+            SoundEngine.play('click');
+        }
+    </script>
+</body>
+</html>
